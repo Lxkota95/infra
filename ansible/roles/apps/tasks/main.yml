@@ -74,10 +74,28 @@
     deb: "{{ home_dir }}/.local/opt/downloads/Bitwarden-{{ bitwarden_version }}-amd64.deb"
   tags: bitwarden
 
+# The .deb's AppArmor profile only covers the /opt/Bitwarden/bitwarden wrapper, but Bitwarden's autostart
+# entry runs bitwarden-app directly: without user namespaces, Chromium's sandbox aborts at login.
+- name: Allow bitwarden-app to create user namespaces
+  become: true
+  ansible.builtin.copy:
+    dest: /etc/apparmor.d/bitwarden-app
+    mode: "0644"
+    content: |
+      abi <abi/4.0>,
+      include <tunables/global>
+
+      profile "bitwarden-app" "/opt/Bitwarden/bitwarden-app" flags=(unconfined) {
+        userns,
+
+        include if exists <local/bitwarden-app>
+      }
+  notify: Load Bitwarden AppArmor profile
+  tags: [bitwarden, autostart]
+
 # Bitwarden must be running for git over SSH (it is the SSH agent). Same file Bitwarden writes for
-# Settings → "Start automatically on login" (a copy, not a stow link, since the app rewrites it), except
-# Exec runs the /opt/Bitwarden/bitwarden wrapper: the app writes bitwarden-app, which escapes the
-# AppArmor profile that grants it user namespaces, so Chromium's sandbox aborts at login.
+# Settings → "Start automatically on login"; a copy, not a stow link. Keep it identical: the app
+# rewrites it on every start, so changes here don't last.
 - name: Start Bitwarden at login
   ansible.builtin.copy:
     dest: "{{ home_dir }}/.config/autostart/bitwarden.desktop"
@@ -87,7 +105,7 @@
       Type=Application
       Name=Bitwarden
       Comment=Bitwarden startup script
-      Exec=/opt/Bitwarden/bitwarden --autostart
+      Exec=/opt/Bitwarden/bitwarden-app --autostart
       StartupNotify=false
       Terminal=false
   tags: [bitwarden, autostart]

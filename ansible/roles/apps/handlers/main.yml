@@ -1,0 +1,5 @@
+---
+- name: Load Bitwarden AppArmor profile
+  become: true
+  ansible.builtin.command: apparmor_parser --replace --write-cache /etc/apparmor.d/bitwarden-app
+  changed_when: true
