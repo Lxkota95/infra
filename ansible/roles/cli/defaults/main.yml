@@ -7,8 +7,11 @@ cli_packages:
   - fzf
   - ghostty
   - jq
+  # Markdown → PDF with pandoc + WeasyPrint (the resume in the private lxkota repo)
+  - pandoc
   - ripgrep
   - tmux
+  - weasyprint
   - zoxide
 
 # Ubuntu renames these binaries to avoid package conflicts; expose the upstream names
